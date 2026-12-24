@@ -5316,6 +5316,15 @@ var DATA_CONTROLLER = new DataController();
             const client = window.__SUPABASE_CLIENT__;
             if (!client || !term) return;
             const key = String(term);
+            const fill = (id, items) => {
+                const el = getEl(id);
+                if (!el) return;
+                const keep = el.value;
+                el.innerHTML = '<option value="">ทั้งหมด/เลือก</option>' + items.map(i => '<option value="' + i + '">' + i + '</option>').join('');
+                if (items.includes(keep)) el.value = keep;
+            };
+            const cached = window.__ST_FILTER_CACHE;
+            if (cached && cached.term === key) { fill('st-filter-level', cached.levels); fill('st-filter-room', cached.rooms); return; }
             if (window.__ST_FILTER_OPTIONS_TERM === key) return;
             window.__ST_FILTER_OPTIONS_TERM = key;
             const termRow = await client.from('terms').select('term_id').eq('display_label', key).maybeSingle();
@@ -5337,13 +5346,7 @@ var DATA_CONTROLLER = new DataController();
             window.__ST_LEVEL_ROOMS = Object.fromEntries(levels.map(l => [l, [...byLevel[l]].sort(roomSort)]));
             if (!(window.ALL_LEVEL_OPTIONS || []).length) window.ALL_LEVEL_OPTIONS = levels;
             if (!(window.ALL_ROOM_OPTIONS || []).length) window.ALL_ROOM_OPTIONS = rooms;
-            const fill = (id, items) => {
-                const el = getEl(id);
-                if (!el) return;
-                const keep = el.value;
-                el.innerHTML = '<option value="">ทั้งหมด/เลือก</option>' + items.map(i => '<option value="' + i + '">' + i + '</option>').join('');
-                if (items.includes(keep)) el.value = keep;
-            };
+            window.__ST_FILTER_CACHE = { term: key, levels, rooms };
             fill('st-filter-level', levels);
             fill('st-filter-room', rooms);
         } catch (e) {
