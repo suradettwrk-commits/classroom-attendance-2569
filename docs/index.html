@@ -5241,6 +5241,11 @@ var DATA_CONTROLLER = new DataController();
         
         ['st-filter-level', 'att-level', 'sc-level'].forEach(id => populate(id, finalLevels));
         ['st-filter-room', 'att-room', 'sc-room'].forEach(id => populate(id, finalRooms));
+        // Supabase snapshots no longer ship the student list, so non-teacher
+        // accounts can arrive here with no levels/rooms. Read a light
+        // level/room-only list once per term so the Students filters work.
+        if (currentRole !== 'teacher' && !finalLevels.length) ensureStudentFilterOptions(term);
+
         
         const rows = value => Array.isArray(value) ? value : Object.values(value || {});
         let subjects = data.subjects || (snapshotData && snapshotData.subjects ? snapshotData.subjects : null);
@@ -5291,7 +5296,7 @@ var DATA_CONTROLLER = new DataController();
                     const selectedLevel = stLevel.value;
                     let localStudents = typeof DATA_CONTROLLER !== 'undefined' && DATA_CONTROLLER.db ? DATA_CONTROLLER.db.students || [] : [];
                     let rooms = [...new Set(localStudents.filter(s => !selectedLevel || s.level === selectedLevel).map(s => String(s.room)).filter(Boolean))].sort((a,b) => parseInt(a)-parseInt(b) || a.localeCompare(b));
-                    if (rooms.length === 0) rooms = (window.ALL_ROOM_OPTIONS || []).slice();
+                    if (rooms.length === 0) rooms = ((window.__ST_LEVEL_ROOMS || {})[selectedLevel] || window.ALL_ROOM_OPTIONS || []).slice();
                     stRoom.innerHTML = '<option value="">ทุกห้อง</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
                     loadStudents();
                 };
@@ -5304,6 +5309,47 @@ var DATA_CONTROLLER = new DataController();
         if (getEl('sc-subject') && typeof getEl('sc-subject').refreshCascade === 'function') getEl('sc-subject').refreshCascade();
 
         applyAssistantAttendanceScope();
+    }
+
+    async function ensureStudentFilterOptions(term) {
+        try {
+            const client = window.__SUPABASE_CLIENT__;
+            if (!client || !term) return;
+            const key = String(term);
+            if (window.__ST_FILTER_OPTIONS_TERM === key) return;
+            window.__ST_FILTER_OPTIONS_TERM = key;
+            const termRow = await client.from('terms').select('term_id').eq('display_label', key).maybeSingle();
+            const termId = termRow && termRow.data && termRow.data.term_id;
+            if (!termId) { window.__ST_FILTER_OPTIONS_TERM = ''; return; }
+            const pairs = new Map();
+            for (let from = 0; from < 20000; from += 1000) {
+                const page = await client.from('students').select('level,room').eq('term_id', termId).order('student_id').range(from, from + 999);
+                if (page.error) throw page.error;
+                (page.data || []).forEach(r => { if (r.level && r.room) pairs.set(r.level + '|' + r.room, r); });
+                if (!page.data || page.data.length < 1000) break;
+            }
+            const byLevel = {};
+            pairs.forEach(r => { (byLevel[r.level] = byLevel[r.level] || new Set()).add(String(r.room)); });
+            const roomSort = (x, y) => parseInt(x) - parseInt(y) || String(x).localeCompare(String(y));
+            const levels = Object.keys(byLevel).sort();
+            const rooms = [...new Set(levels.flatMap(l => [...byLevel[l]]))].sort(roomSort);
+            if (!levels.length) return;
+            window.__ST_LEVEL_ROOMS = Object.fromEntries(levels.map(l => [l, [...byLevel[l]].sort(roomSort)]));
+            if (!(window.ALL_LEVEL_OPTIONS || []).length) window.ALL_LEVEL_OPTIONS = levels;
+            if (!(window.ALL_ROOM_OPTIONS || []).length) window.ALL_ROOM_OPTIONS = rooms;
+            const fill = (id, items) => {
+                const el = getEl(id);
+                if (!el) return;
+                const keep = el.value;
+                el.innerHTML = '<option value="">ทั้งหมด/เลือก</option>' + items.map(i => '<option value="' + i + '">' + i + '</option>').join('');
+                if (items.includes(keep)) el.value = keep;
+            };
+            fill('st-filter-level', levels);
+            fill('st-filter-room', rooms);
+        } catch (e) {
+            window.__ST_FILTER_OPTIONS_TERM = '';
+            console.warn('STUDENT_FILTER_OPTIONS failed', String(e));
+        }
     }
 
     function setupCascadingFilters(subjectId, levelId, roomId, onLoadCallback) {
