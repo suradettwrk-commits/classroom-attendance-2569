@@ -1,0 +1,23 @@
+name: Supabase keep-alive
+
+# Free-plan Supabase projects are paused after ~7 days without activity.
+# This pings the project twice a week so classroom-attendance stays awake.
+on:
+  schedule:
+    - cron: '0 1 * * 1,4'   # Mon and Thu, 01:00 UTC (08:00 Thailand)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+            "https://jvyxnsokfpnepshyyzpg.supabase.co/rest/v1/terms?select=term_id&limit=1" \
+            -H "apikey: sb_publishable_oTJWgjNgk8Oe9i8kaAUaDw_sloavHyq")
+          echo "HTTP $code"
+          # 200/401/403 all mean the project is up and answering; 5xx or 000 means it is down/paused.
+          if [ "$code" -ge 500 ] || [ "$code" -eq 000 ]; then exit 1; fi
