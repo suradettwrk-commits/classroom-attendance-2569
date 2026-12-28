@@ -557,6 +557,9 @@
                     <button onclick="ATTENDANCE_MANAGER.markAllPresent()" id="btn-att-all-present" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-green-700 border-green-100 bg-green-50 hover:bg-green-100" title="ตั้งสถานะนักเรียนทุกคนเป็นมา โดยยังไม่บันทึกจนกว่าจะกดบันทึกทั้งหมด">
                         <i class="fa-solid fa-user-check"></i> มาทั้งหมด
                     </button>
+                    <button onclick="ATTENDANCE_MANAGER.showDeductSummary()" id="btn-att-deduct-summary" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-rose-600 border-rose-100 bg-rose-50 hover:bg-rose-100" title="ดูสรุปคะแนนพฤติกรรมที่ถูกหัก (แยกจากคะแนนงาน)">
+                        <i class="fa-solid fa-circle-minus"></i> สรุปคะแนนที่หัก
+                    </button>
                     <!-- [NEW] ปุ่มบันทึกทั้งหมด -->
                     <button onclick="ATTENDANCE_MANAGER.saveAll()" id="btn-att-save-all" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-emerald-600 border-emerald-100 bg-emerald-50 hover:bg-emerald-100">
                         <i class="fa-solid fa-floppy-disk"></i> บันทึกทั้งหมด
@@ -580,6 +583,7 @@
                                 <th class="p-4 text-center min-w-[350px]">สถานะ (เช็คชื่อ)</th>
                                 <th class="p-4">หมายเหตุ</th>
                                 <th class="p-4 text-xs text-slate-400 w-[180px]">บันทึกโดย/เวลา</th>
+                                <th class="p-4 text-center w-28">หักคะแนน</th>
                             </tr>
                         </thead>
                         <tbody id="att-table-body" class="divide-y divide-slate-50"></tbody>
@@ -4690,12 +4694,16 @@
                 const statusRaw = String(s.status || s.Status || '').trim().toLowerCase();
                 const statusBadge = ['พักการเรียน', 'พักเรียน', 'suspended'].includes(statusRaw) ? 'พักการเรียน' : 'ลาออกแล้ว';
                 const inactiveBadge = inactive ? `<span class="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600"><i class="fa-solid fa-lock"></i> ${statusBadge}</span>` : '';
-                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td></tr>`;
+                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td><td class="p-4 text-center"><button type="button" data-deduct-id="${s.id}" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="หักคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-minus"></i> หัก</button></td></tr>`;
             });
             els.tbody.innerHTML = html;
             els.tbody.querySelectorAll('[data-attendance-id][data-attendance-status]').forEach(label => {
                 if (label.disabled) return;
                 label.addEventListener('click', () => updateStatus(label.dataset.attendanceId, label.dataset.attendanceStatus));
+            });
+            els.tbody.querySelectorAll('[data-deduct-id]').forEach(btn => {
+                if (btn.disabled) return;
+                btn.addEventListener('click', () => openDeduct(btn.dataset.deductId));
             });
         };
 
@@ -5073,7 +5081,116 @@
             }
         };
 
-        return { load, render, updateStatus, updateNote, clearToday, markAllPresent, saveAll, state };
+        // ---- Behavior point deductions (separate table; never touches scores/attendance) ----
+        const DEDUCT_REASONS = [
+            { code: 'NO_BOOK', text: 'ไม่เอาหนังสือมา', points: 1 },
+            { code: 'MISBEHAVIOR', text: 'พฤติกรรมไม่เหมาะสม', points: 2 },
+            { code: 'OTHER', text: 'อื่นๆ (ระบุเอง)', points: 1 }
+        ];
+        const dedEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const dedTermId = async () => {
+            const client = window.__SUPABASE_CLIENT__;
+            if (!client) throw new Error('ยังไม่ได้เชื่อมต่อฐานข้อมูล');
+            const label = String(state.filter.term || '');
+            if (window.__DED_TERM_CACHE && window.__DED_TERM_CACHE.label === label) return window.__DED_TERM_CACHE.id;
+            const r = await client.from('terms').select('term_id').eq('display_label', label).maybeSingle();
+            const id = r && r.data && r.data.term_id;
+            if (!id) throw new Error('ไม่พบรหัสเทอม ' + label);
+            window.__DED_TERM_CACHE = { label, id };
+            return id;
+        };
+        const openDeduct = async (id) => {
+            const st = state.students.find(x => String(x.id) === String(id));
+            if (!st) return;
+            const f = state.filter;
+            if (!f.subject || !f.date) { Swal.fire({ icon: 'info', title: 'เลือกวิชาและวันที่ก่อน' }); return; }
+            const name = (st.prefix || '') + getStudentFirstName(st) + ' ' + getStudentLastName(st);
+            const opts = DEDUCT_REASONS.map(r => '<option value="' + r.code + '" data-pts="' + r.points + '">' + dedEsc(r.text) + '</option>').join('');
+            const res = await Swal.fire({
+                title: 'หักคะแนน',
+                html: '<div class="text-left text-sm space-y-3"><div class="font-bold">' + dedEsc(name) + '</div><div class="text-xs text-slate-500">วิชา ' + dedEsc(f.subject) + ' · ห้อง ' + dedEsc(f.level) + '/' + dedEsc(f.room) + ' · ' + dedEsc(f.date) + '</div>'
+                    + '<label class="block font-bold">เหตุผล</label><select id="ded-reason" class="w-full border rounded-lg p-2">' + opts + '</select>'
+                    + '<div id="ded-other-wrap" style="display:none"><input id="ded-other" class="w-full border rounded-lg p-2" placeholder="ระบุเหตุผล"></div>'
+                    + '<label class="block font-bold">คะแนนที่หัก</label><input id="ded-points" type="number" min="0" step="0.5" value="' + DEDUCT_REASONS[0].points + '" class="w-full border rounded-lg p-2">'
+                    + '<label class="block font-bold">หมายเหตุ (ถ้ามี)</label><input id="ded-note" class="w-full border rounded-lg p-2"></div>',
+                showCancelButton: true, confirmButtonText: 'บันทึกการหัก', cancelButtonText: 'ยกเลิก', focusConfirm: false,
+                didOpen: () => {
+                    const sel = document.getElementById('ded-reason');
+                    sel.addEventListener('change', () => {
+                        document.getElementById('ded-points').value = sel.selectedOptions[0].dataset.pts;
+                        document.getElementById('ded-other-wrap').style.display = sel.value === 'OTHER' ? 'block' : 'none';
+                    });
+                },
+                preConfirm: () => {
+                    const code = document.getElementById('ded-reason').value;
+                    const preset = DEDUCT_REASONS.find(r => r.code === code);
+                    const other = document.getElementById('ded-other').value.trim();
+                    const points = Number(document.getElementById('ded-points').value);
+                    if (!Number.isFinite(points) || points < 0) { Swal.showValidationMessage('คะแนนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'); return false; }
+                    if (code === 'OTHER' && !other) { Swal.showValidationMessage('กรุณาระบุเหตุผล'); return false; }
+                    return { code, text: code === 'OTHER' ? other : preset.text, points, note: document.getElementById('ded-note').value.trim() };
+                }
+            });
+            if (!res.isConfirmed) return;
+            try {
+                const client = window.__SUPABASE_CLIENT__;
+                const termId = await dedTermId();
+                const row = {
+                    deduction_id: 'DED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                    term_id: termId, student_id: String(st.id), subject_code: String(f.subject), deduct_date: String(f.date).slice(0, 10),
+                    reason_code: res.value.code, reason_text: res.value.text, points: res.value.points, note: res.value.note || null,
+                    recorder: (typeof CURRENT_USER !== 'undefined' && CURRENT_USER && CURRENT_USER.name) || '', status: 'Active',
+                    legacy_data: { level: f.level, room: f.room }
+                };
+                const ins = await client.from('behavior_deductions').insert(row);
+                if (ins.error) throw ins.error;
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกการหักคะแนนแล้ว', text: name + ' -' + row.points, showConfirmButton: false, timer: 2500 });
+            } catch (e) {
+                console.error('DEDUCT_SAVE_FAILED', e);
+                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: String((e && e.message) || e) });
+            }
+        };
+        const showDeductSummary = async () => {
+            const f = state.filter;
+            if (!f.subject) { Swal.fire({ icon: 'info', title: 'เลือกวิชาและห้องก่อน แล้วกดโหลดข้อมูล' }); return; }
+            try {
+                const client = window.__SUPABASE_CLIENT__;
+                const termId = await dedTermId();
+                const ids = state.students.map(x => String(x.id));
+                const byId = new Map(state.students.map(x => [String(x.id), x]));
+                const draw = async () => {
+                    const q = await client.from('behavior_deductions').select('deduction_id,student_id,deduct_date,reason_text,points,note,recorder')
+                        .eq('term_id', termId).eq('subject_code', String(f.subject)).eq('status', 'Active').in('student_id', ids).order('deduct_date', { ascending: false });
+                    if (q.error) throw q.error;
+                    const rows = q.data || [];
+                    const total = new Map();
+                    rows.forEach(r => total.set(r.student_id, (total.get(r.student_id) || 0) + Number(r.points || 0)));
+                    const sums = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([sid, p]) => { const s = byId.get(sid); return '<tr><td class="p-1">' + dedEsc(s ? s.no : '') + '</td><td class="p-1">' + dedEsc(s ? (s.prefix || '') + getStudentFirstName(s) + ' ' + getStudentLastName(s) : sid) + '</td><td class="p-1 text-right font-bold text-rose-600">-' + p + '</td></tr>'; }).join('');
+                    const detail = rows.map(r => { const s = byId.get(r.student_id); return '<tr><td class="p-1">' + dedEsc(String(r.deduct_date).slice(0, 10)) + '</td><td class="p-1">' + dedEsc(s ? getStudentFirstName(s) : r.student_id) + '</td><td class="p-1">' + dedEsc(r.reason_text) + (r.note ? ' <span class="text-slate-400">(' + dedEsc(r.note) + ')</span>' : '') + '</td><td class="p-1 text-right">-' + dedEsc(r.points) + '</td><td class="p-1"><button type="button" data-ded-cancel="' + dedEsc(r.deduction_id) + '" class="text-xs text-slate-500 underline">ยกเลิก</button></td></tr>'; }).join('');
+                    return { rows, html: '<div class="text-left text-sm"><div class="font-bold mb-1">รวมรายคน (ห้อง ' + dedEsc(f.level) + '/' + dedEsc(f.room) + ' วิชา ' + dedEsc(f.subject) + ')</div>' + (sums ? '<table class="w-full mb-3">' + sums + '</table>' : '<div class="text-slate-400 mb-3">ยังไม่มีการหักคะแนน</div>')
+                        + '<div class="font-bold mb-1">รายการ</div>' + (detail ? '<table class="w-full text-xs">' + detail + '</table>' : '<div class="text-slate-400">-</div>') + '</div>' };
+                };
+                const open = async () => {
+                    const d = await draw();
+                    await Swal.fire({ title: 'สรุปคะแนนพฤติกรรมที่ถูกหัก', html: d.html, width: 640, confirmButtonText: 'ปิด',
+                        didOpen: () => {
+                            document.querySelectorAll('[data-ded-cancel]').forEach(b => b.addEventListener('click', async () => {
+                                const ok = await Swal.fire({ title: 'ยกเลิกรายการนี้?', text: 'รายการจะไม่ถูกนับคะแนน (เก็บประวัติไว้)', icon: 'question', showCancelButton: true, confirmButtonText: 'ยกเลิกรายการ', cancelButtonText: 'ไม่' });
+                                if (!ok.isConfirmed) { open(); return; }
+                                const u = await client.from('behavior_deductions').update({ status: 'Cancelled', updated_at: new Date().toISOString() }).eq('term_id', termId).eq('deduction_id', b.dataset.dedCancel);
+                                if (u.error) Swal.fire({ icon: 'error', title: 'ยกเลิกไม่สำเร็จ', text: u.error.message });
+                                else open();
+                            }));
+                        } });
+                };
+                await open();
+            } catch (e) {
+                console.error('DEDUCT_SUMMARY_FAILED', e);
+                Swal.fire({ icon: 'error', title: 'โหลดสรุปไม่สำเร็จ', text: String((e && e.message) || e) });
+            }
+        };
+
+        return { load, render, updateStatus, updateNote, clearToday, markAllPresent, saveAll, state, openDeduct, showDeductSummary };
     })();
     // Dynamic inline handlers in the legacy UI resolve managers from window.
     // Keep the local const for internal code, but expose the same instance so
