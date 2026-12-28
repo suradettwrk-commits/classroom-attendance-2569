@@ -2812,12 +2812,31 @@ var DATA_CONTROLLER = new DataController();
         #tab-attendance .att-col-status { min-width: 250px; }
         #tab-attendance table th, #att-table-body td { padding: 10px 8px; }
         #tab-attendance .flex-wrap { gap: 10px; }
+        #tab-attendance table th:last-child { white-space: nowrap; width: 1%; }
+        #att-table-body td:nth-child(7) button { white-space: nowrap; padding: 6px 8px; }
     }
     @media (max-width: 768px) {
         #tab-attendance .flex-wrap > button { flex: 1 1 calc(50% - 10px); font-size: 13px; padding-left: 10px; padding-right: 10px; }
         #tab-attendance .flex-wrap > .flex-1 { flex: 1 1 100%; min-width: 0; }
         #tab-attendance table th:nth-child(2), #att-table-body td:nth-child(2) { display: none; }
         #tab-attendance table th:nth-child(6), #att-table-body td:nth-child(6) { min-width: 110px; font-size: 10px; }
+    }
+    /* Phone: one card per student so every button is visible without sideways scrolling */
+    @media (max-width: 640px) {
+        #att-area table, #att-area tbody { display: block; width: 100%; min-width: 0; }
+        #att-area thead { display: none; }
+        #att-table-body tr { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; column-gap: 8px; row-gap: 6px; padding: 10px 12px; }
+        #att-table-body td { padding: 0 !important; border: 0 !important; min-width: 0 !important; }
+        #att-table-body td[colspan] { grid-column: 1 / -1; }
+        #att-table-body td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 13px; }
+        #att-table-body td:nth-child(3) { grid-column: 2; grid-row: 1; font-size: 14px; line-height: 1.3; }
+        #att-table-body td:nth-child(7) { grid-column: 3; grid-row: 1; }
+        #att-table-body td:nth-child(4) { grid-column: 1 / -1; grid-row: 2; }
+        #att-table-body td:nth-child(4) > div { max-width: none !important; width: 100%; }
+        #att-table-body td:nth-child(4) .attendance-status-option { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+        #att-table-body td:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
+        #att-table-body td:nth-child(6) { grid-column: 1 / -1; grid-row: 4; min-width: 0 !important; }
+        #att-table-body td:nth-child(6) > div { flex-direction: row !important; flex-wrap: wrap; gap: 4px; }
     }
     /* FORCE FONT CONSISTENCY GLOBAL */
     body, button, input, select, textarea, table, th, td, h1, h2, h3, h4, h5, h6, span, div, p, a {
