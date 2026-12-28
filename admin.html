@@ -15,6 +15,14 @@
     #tab-attendance button, #tab-attendance select, #tab-attendance input { touch-action: manipulation; }
     #tab-attendance .flex-wrap > button { min-height: 44px; justify-content: center; white-space: nowrap; }
     .ded-popup { width: min(92vw, 520px) !important; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 1.25rem !important; }
+    /* 100vh on iPad/phone browsers is taller than the visible area (toolbar), which hid the bottom of the page */
+    body.h-screen { height: 100vh; height: 100dvh; }
+    #tab-attendance #att-date, #tab-attendance #att-subject, #tab-attendance #att-level, #tab-attendance #att-room { height: 44px; min-height: 44px; background-color: #fff; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 15px; color: #334155; }
+    #tab-attendance #att-date { -webkit-appearance: none; appearance: none; display: block; width: 100%; padding: 0 12px; line-height: 44px; text-align: left; }
+    #tab-attendance #att-date::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    #tab-attendance #att-date::-webkit-calendar-picker-indicator { opacity: .6; }
+    .ded-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #fff1f2; border: 1px solid #fecdd3; color: #e11d48; font-size: 12px; font-weight: 700; line-height: 1.6; cursor: pointer; touch-action: manipulation; }
+    .ded-badge .ded-badge-sub { color: #9f1239; font-weight: 500; opacity: .8; }
     .ded-popup .swal2-title { font-size: 1.35rem; padding: 0; }
     .ded-popup select, .ded-popup input { font-size: 16px !important; min-height: 44px; width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 12px; background: #fff; }
     .ded-popup .swal2-actions { gap: 10px; margin-top: 1rem; }
@@ -4468,6 +4476,7 @@
         const noteTimers = {};
         const els = {
             tbody: document.getElementById('att-table-body'),
+            _initDate: (() => { const d = document.getElementById('att-date'); if (d && !d.value) { const n = new Date(); d.value = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); } return null; })(),
             area: document.getElementById('att-area'),
             count: document.getElementById('att-count'),
             statusMsg: document.getElementById('att-status-msg'),
@@ -4737,7 +4746,7 @@
                 const statusRaw = String(s.status || s.Status || '').trim().toLowerCase();
                 const statusBadge = ['พักการเรียน', 'พักเรียน', 'suspended'].includes(statusRaw) ? 'พักการเรียน' : 'ลาออกแล้ว';
                 const inactiveBadge = inactive ? `<span class="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600"><i class="fa-solid fa-lock"></i> ${statusBadge}</span>` : '';
-                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td><td class="p-4 text-center"><button type="button" data-deduct-id="${s.id}" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="หักคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-minus"></i> หัก</button></td></tr>`;
+                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}${dedBadge(s.id)}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td><td class="p-4 text-center"><button type="button" data-deduct-id="${s.id}" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="หักคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-minus"></i> หัก</button></td></tr>`;
             });
             // Swapping every row at once collapses the page height for a moment,
             // which makes touch browsers (iPhone/iPad) jump back to the top.
@@ -4764,6 +4773,8 @@
                 if (btn.disabled) return;
                 btn.addEventListener('click', () => openDeduct(btn.dataset.deductId));
             });
+            els.tbody.querySelectorAll('[data-ded-student]').forEach(b => b.addEventListener('click', () => showDeductSummary(b.dataset.dedStudent)));
+            if (state.students.length && dedTotals.key !== dedKey() && !dedTotals.loading) refreshDeductTotals();
         };
 
         const updateStatus = (id, newStatus) => {
@@ -5154,6 +5165,35 @@
                 willClose: () => { requestAnimationFrame(() => { if (window.pageYOffset !== y) window.scrollTo(0, y); }); }
             };
         };
+        const dedTotals = { key: '', loading: false, map: new Map() };
+        const dedKey = () => [state.filter.term, state.filter.subject, state.filter.level, state.filter.room].join('|');
+        const dedBadge = (id) => {
+            const r = dedTotals.key === dedKey() ? dedTotals.map.get(String(id)) : null;
+            if (!r) return '';
+            return '<div><button type="button" class="ded-badge" data-ded-student="' + String(id).replace(/"/g, '') + '" title="ดูรายการที่ถูกหัก / ยกเลิกรายการที่ผิด"><i class="fa-solid fa-circle-minus"></i> หักแล้ว ' + r.total + ' คะแนน <span class="ded-badge-sub">(' + r.count + ' ครั้ง)</span></button></div>';
+        };
+        const refreshDeductTotals = async () => {
+            const key = dedKey();
+            if (!state.filter.subject || !state.students.length) return;
+            dedTotals.loading = true;
+            try {
+                const client = window.__SUPABASE_CLIENT__;
+                const termId = await dedTermId();
+                const q = await client.from('behavior_deductions').select('student_id,points')
+                    .eq('term_id', termId).eq('subject_code', String(state.filter.subject)).eq('status', 'Active')
+                    .in('student_id', state.students.map(x => String(x.id)));
+                if (q.error) throw q.error;
+                const map = new Map();
+                (q.data || []).forEach(r => { const m = map.get(String(r.student_id)) || { total: 0, count: 0 }; m.total += Number(r.points || 0); m.count += 1; map.set(String(r.student_id), m); });
+                if (key === dedKey()) { dedTotals.map = map; dedTotals.key = key; }
+            } catch (e) {
+                console.warn('DEDUCT_TOTALS_FAILED', e);
+                dedTotals.key = key; dedTotals.map = new Map();
+            } finally {
+                dedTotals.loading = false;
+            }
+            if (key === dedKey()) render();
+        };
         const dedEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const dedTermId = async () => {
             const client = window.__SUPABASE_CLIENT__;
@@ -5212,19 +5252,21 @@
                 };
                 const ins = await client.from('behavior_deductions').insert(row);
                 if (ins.error) throw ins.error;
+                dedTotals.key = ''; refreshDeductTotals();
                 Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกการหักคะแนนแล้ว', text: name + ' -' + row.points, showConfirmButton: false, timer: 2500 });
             } catch (e) {
                 console.error('DEDUCT_SAVE_FAILED', e);
                 Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: String((e && e.message) || e) });
             }
         };
-        const showDeductSummary = async () => {
+        const showDeductSummary = async (onlyId) => {
             const f = state.filter;
+            const single = typeof onlyId === 'string' && onlyId ? onlyId : '';
             if (!f.subject) { Swal.fire({ icon: 'info', title: 'เลือกวิชาและห้องก่อน แล้วกดโหลดข้อมูล' }); return; }
             try {
                 const client = window.__SUPABASE_CLIENT__;
                 const termId = await dedTermId();
-                const ids = state.students.map(x => String(x.id));
+                const ids = single ? [single] : state.students.map(x => String(x.id));
                 const byId = new Map(state.students.map(x => [String(x.id), x]));
                 const draw = async () => {
                     const q = await client.from('behavior_deductions').select('deduction_id,student_id,deduct_date,reason_text,points,note,recorder')
@@ -5240,14 +5282,14 @@
                 };
                 const open = async () => {
                     const d = await draw();
-                    await Swal.fire({ ...dedDialogOpts(), title: 'สรุปคะแนนพฤติกรรมที่ถูกหัก', html: d.html, width: 640, confirmButtonText: 'ปิด',
+                    await Swal.fire({ ...dedDialogOpts(), title: single ? 'คะแนนที่ถูกหัก' : 'สรุปคะแนนพฤติกรรมที่ถูกหัก', html: d.html, width: 640, confirmButtonText: 'ปิด',
                         didOpen: () => {
                             document.querySelectorAll('[data-ded-cancel]').forEach(b => b.addEventListener('click', async () => {
                                 const ok = await Swal.fire({ ...dedDialogOpts(), title: 'ยกเลิกรายการนี้?', text: 'รายการจะไม่ถูกนับคะแนน (เก็บประวัติไว้)', icon: 'question', showCancelButton: true, confirmButtonText: 'ยกเลิกรายการ', cancelButtonText: 'ไม่' });
                                 if (!ok.isConfirmed) { open(); return; }
                                 const u = await client.from('behavior_deductions').update({ status: 'Cancelled', updated_at: new Date().toISOString() }).eq('term_id', termId).eq('deduction_id', b.dataset.dedCancel);
                                 if (u.error) Swal.fire({ icon: 'error', title: 'ยกเลิกไม่สำเร็จ', text: u.error.message });
-                                else open();
+                                else { dedTotals.key = ''; refreshDeductTotals(); open(); }
                             }));
                         } });
                 };
