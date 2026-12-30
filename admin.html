@@ -5074,7 +5074,7 @@
             };
             const cell = (x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(x, y, w, h); };
             const f = state.filter;
-            const subOpt = els.filters.subject.selectedIndex !== -1 ? els.filters.subject.options[els.filters.subject.selectedIndex] : null;
+            const subEl = document.getElementById('att-subject'); const subOpt = subEl && subEl.selectedIndex !== -1 ? subEl.options[subEl.selectedIndex] : null;
             const subjectName = subOpt ? subOpt.text : f.subject;
             const dateText = f.date ? formatThaiDateTime(new Date(f.date), { shortDate: true }) : '-';
             const roomLabel = (f.level || '') + '/' + (f.room || '');
