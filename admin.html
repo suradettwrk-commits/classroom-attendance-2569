@@ -30,6 +30,8 @@
     .ded-badge.ded-plus { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
     .ded-badge.ded-plus .ded-badge-sub { color: #065f46; }
     .ded-btns { display: inline-flex; gap: 6px; }
+    /* Recorder/time on one fixed line so the row never changes height after saving */
+    #att-table-body .att-info { display: block; height: 20px; line-height: 20px; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
     .ded-popup .swal2-title { font-size: 1.35rem; padding: 0; }
     .ded-popup select, .ded-popup input { font-size: 16px !important; min-height: 44px; width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 12px; background: #fff; }
     .ded-popup .swal2-actions { gap: 10px; margin-top: 1rem; }
@@ -4748,12 +4750,12 @@
                 let infoHtml = '';
                 const pending = isPendingSync(s.id);
                 if (pending) {
-                    infoHtml = `<div class="flex items-center gap-1.5 text-[10px] font-bold text-orange-500 animate-pulse"><i class="fa-solid fa-cloud-arrow-up"></i> Waiting Sync</div>`;
+                    infoHtml = `<div class="att-info text-orange-500 font-bold animate-pulse"><i class="fa-solid fa-cloud-arrow-up"></i> กำลังบันทึก</div>`;
                 } else if (s.attRecorder) {
-                    let time = s.attTime ? formatThaiDateTime(s.attTime, { newline: true }) : ''; 
-                    infoHtml = `<div class="flex flex-col text-xs"><div class="font-bold text-slate-700">บันทึก: <span class="font-normal text-slate-600">${s.attRecorder}</span></div><div class="text-[10px] ${hasStatus ? 'text-green-500' : 'text-slate-400'} mt-1 leading-tight">${time}</div></div>`;
-                } else if (hasStatus) { infoHtml = '<div class="text-xs text-amber-600">รอบันทึก</div>'; }
-                else { infoHtml = '<div class="text-xs text-slate-400">ยังไม่เช็ก</div>'; }
+                    const tObj = s.attTime ? new Date(s.attTime) : null; const time = tObj && !isNaN(tObj) ? tObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }) + ' ' + tObj.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' }).replace(':', '.') : ''; const recTitle = String(s.attRecorder).replace(/"/g, '') + (time ? ' · ' + time : ''); 
+                    infoHtml = `<div class="att-info" title="บันทึกโดย ${recTitle}"><i class="fa-solid fa-circle-check ${hasStatus ? 'text-green-500' : 'text-slate-300'}"></i> <span class="${hasStatus ? 'text-green-600' : 'text-slate-400'} font-bold">${time || 'บันทึกแล้ว'}</span> <span class="text-slate-400">${String(s.attRecorder).split(' ')[0]}</span></div>`;
+                } else if (hasStatus) { infoHtml = '<div class="att-info text-amber-600">รอบันทึก</div>'; }
+                else { infoHtml = '<div class="att-info text-slate-400">ยังไม่เช็ก</div>'; }
 
                 const studentName = `${s.prefix || ''}${getStudentFirstName(s)} ${getStudentLastName(s)}`.trim();
                 const statusRaw = String(s.status || s.Status || '').trim().toLowerCase();
