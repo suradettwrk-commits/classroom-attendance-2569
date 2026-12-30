@@ -26,6 +26,10 @@
     input[type="date"]:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
     .ded-badge { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #fff1f2; border: 1px solid #fecdd3; color: #e11d48; font-size: 12px; font-weight: 700; line-height: 1.6; cursor: pointer; touch-action: manipulation; }
     .ded-badge .ded-badge-sub { color: #9f1239; font-weight: 500; opacity: .8; }
+    .ded-badge-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ded-badge.ded-plus { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .ded-badge.ded-plus .ded-badge-sub { color: #065f46; }
+    .ded-btns { display: inline-flex; gap: 6px; }
     .ded-popup .swal2-title { font-size: 1.35rem; padding: 0; }
     .ded-popup select, .ded-popup input { font-size: 16px !important; min-height: 44px; width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 12px; background: #fff; }
     .ded-popup .swal2-actions { gap: 10px; margin-top: 1rem; }
@@ -608,8 +612,14 @@
                     <button onclick="ATTENDANCE_MANAGER.markAllPresent()" id="btn-att-all-present" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-green-700 border-green-100 bg-green-50 hover:bg-green-100" title="ตั้งสถานะนักเรียนทุกคนเป็นมา โดยยังไม่บันทึกจนกว่าจะกดบันทึกทั้งหมด">
                         <i class="fa-solid fa-user-check"></i> มาทั้งหมด
                     </button>
-                    <button onclick="ATTENDANCE_MANAGER.showDeductSummary()" id="btn-att-deduct-summary" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-rose-600 border-rose-100 bg-rose-50 hover:bg-rose-100" title="ดูสรุปคะแนนพฤติกรรมที่ถูกหัก (แยกจากคะแนนงาน)">
-                        <i class="fa-solid fa-circle-minus"></i> สรุปคะแนนที่หัก
+                    <button onclick="ATTENDANCE_MANAGER.chooseMarkAll()" id="btn-att-mark-all" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-indigo-700 border-indigo-100 bg-indigo-50 hover:bg-indigo-100" title="ตั้งสถานะทั้งห้อง เช่น ลาทั้งหมด ขาดทั้งหมด (ยังไม่บันทึกจนกว่าจะกดบันทึกทั้งหมด)">
+                        <i class="fa-solid fa-users"></i> ตั้งสถานะทั้งห้อง
+                    </button>
+                    <button onclick="ATTENDANCE_MANAGER.downloadImage()" id="btn-att-image" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-sky-700 border-sky-100 bg-sky-50 hover:bg-sky-100" title="ดาวน์โหลดตารางเช็คชื่อเป็นรูปภาพ">
+                        <i class="fa-solid fa-image"></i> บันทึกรูปภาพ
+                    </button>
+                    <button onclick="ATTENDANCE_MANAGER.showDeductSummary()" id="btn-att-deduct-summary" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-rose-600 border-rose-100 bg-rose-50 hover:bg-rose-100" title="ดูสรุปคะแนนพฤติกรรม เพิ่ม/หัก (แยกจากคะแนนงาน)">
+                        <i class="fa-solid fa-scale-balanced"></i> สรุปคะแนนพฤติกรรม
                     </button>
                     <!-- [NEW] ปุ่มบันทึกทั้งหมด -->
                     <button onclick="ATTENDANCE_MANAGER.saveAll()" id="btn-att-save-all" class="btn-blue-secondary px-4 py-2 rounded-xl font-bold shadow-sm flex items-center gap-2 text-emerald-600 border-emerald-100 bg-emerald-50 hover:bg-emerald-100">
@@ -634,7 +644,7 @@
                                 <th class="p-4 text-center min-w-[350px] att-col-status">สถานะ (เช็คชื่อ)</th>
                                 <th class="p-4">หมายเหตุ</th>
                                 <th class="p-4 text-xs text-slate-400 w-[180px]">บันทึกโดย/เวลา</th>
-                                <th class="p-4 text-center w-28">หักคะแนน</th>
+                                <th class="p-4 text-center w-28">คะแนนพฤติกรรม</th>
                             </tr>
                         </thead>
                         <tbody id="att-table-body" class="divide-y divide-slate-50"></tbody>
@@ -4749,7 +4759,7 @@
                 const statusRaw = String(s.status || s.Status || '').trim().toLowerCase();
                 const statusBadge = ['พักการเรียน', 'พักเรียน', 'suspended'].includes(statusRaw) ? 'พักการเรียน' : 'ลาออกแล้ว';
                 const inactiveBadge = inactive ? `<span class="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600"><i class="fa-solid fa-lock"></i> ${statusBadge}</span>` : '';
-                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}${dedBadge(s.id)}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td><td class="p-4 text-center"><button type="button" data-deduct-id="${s.id}" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="หักคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-minus"></i> หัก</button></td></tr>`;
+                html += `<tr class="${inactive ? 'bg-slate-100 text-slate-500' : 'hover:bg-slate-50'} border-b transition-colors ${pending ? 'bg-orange-50/30' : ''}"><td class="p-4 text-slate-500">${s.no}</td><td class="p-4 text-xs font-mono text-slate-400">${s.id}</td><td class="p-4 font-bold">${studentName}${inactiveBadge}${dedBadge(s.id)}</td><td class="p-4 text-center">${buttonsHtml}</td><td class="p-4"><input class="att-note w-full text-xs p-2 border border-transparent hover:border-slate-200 rounded-lg focus:border-school-primary focus:bg-white bg-transparent outline-none transition" value="${s.attNote||''}" placeholder="หมายเหตุ..." ${inactive ? 'disabled title="นักเรียนลาออกแล้ว ไม่สามารถแก้ไขได้"' : `oninput="ATTENDANCE_MANAGER.updateNote('${s.id}', this.value)"`}></td><td id="att-info-${s.id}" class="p-4 border-l border-slate-50">${infoHtml}</td><td class="p-4 text-center"><div class="ded-btns"><button type="button" data-deduct-id="${s.id}" data-ded-kind="plus" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="เพิ่มคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-plus"></i> เพิ่ม</button><button type="button" data-deduct-id="${s.id}" data-ded-kind="minus" ${inactive ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 ${inactive ? 'opacity-40 cursor-not-allowed' : ''}" title="หักคะแนนพฤติกรรม (แยกจากคะแนนงาน)"><i class="fa-solid fa-circle-minus"></i> หัก</button></div></td></tr>`;
             });
             // Swapping every row at once collapses the page height for a moment,
             // which makes touch browsers (iPhone/iPad) jump back to the top.
@@ -4774,7 +4784,7 @@
             });
             els.tbody.querySelectorAll('[data-deduct-id]').forEach(btn => {
                 if (btn.disabled) return;
-                btn.addEventListener('click', () => openDeduct(btn.dataset.deductId));
+                btn.addEventListener('click', () => openDeduct(btn.dataset.deductId, btn.dataset.dedKind));
             });
             els.tbody.querySelectorAll('[data-ded-student]').forEach(b => b.addEventListener('click', () => showDeductSummary(b.dataset.dedStudent)));
             if (state.students.length && dedTotals.key !== dedKey() && !dedTotals.loading) refreshDeductTotals();
@@ -5018,6 +5028,103 @@
             } else apply();
         };
 
+        // Set every active student to one status (มา/สาย/ลา/ขาด). Not saved until "บันทึกทั้งหมด".
+        const markAllStatus = (status) => {
+            if (!state.students.length) { Swal.fire('เตือน', 'ไม่มีข้อมูลนักเรียน กรุณาโหลดก่อน', 'warning'); return; }
+            state.students.forEach(s => {
+                if (isStudentInactive(s)) return;
+                s.attStatus = status; s.isChecked = true; s.attRecorder = ''; s.attTime = '';
+            });
+            render();
+            const cacheKey = getScopedCacheKey('ATTENDANCE', [state.filter.date, state.filter.subject, state.filter.level, state.filter.room]);
+            LocalStore.set(cacheKey, state.students);
+            Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'ตั้งทุกคนเป็น “' + status + '” แล้ว', text: 'ตรวจแก้รายบุคคล แล้วกดบันทึกทั้งหมด', showConfirmButton: false, timer: 2200 });
+        };
+        const chooseMarkAll = async () => {
+            if (!state.students.length) { Swal.fire('เตือน', 'ไม่มีข้อมูลนักเรียน กรุณาโหลดก่อน', 'warning'); return; }
+            const choices = [['มา', '#16a34a'], ['สาย', '#ca8a04'], ['ลา', '#2563eb'], ['ขาด', '#dc2626']];
+            let picked = '';
+            await Swal.fire({
+                ...dedDialogOpts(), title: 'ตั้งสถานะทั้งห้อง',
+                html: '<div class="text-sm text-slate-500 mb-3">เปลี่ยนทุกคนในห้องพร้อมกัน แล้วค่อยแก้รายคน (ยังไม่บันทึกจนกว่าจะกดบันทึกทั้งหมด)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+                    + choices.map(([v, c]) => '<button type="button" data-mark-all="' + v + '" style="min-height:52px;border-radius:12px;border:0;background:' + c + ';color:#fff;font-weight:700;font-size:17px;touch-action:manipulation">' + v + 'ทั้งหมด</button>').join('') + '</div>',
+                showConfirmButton: false, showCancelButton: true, cancelButtonText: 'ยกเลิก',
+                didOpen: () => document.querySelectorAll('[data-mark-all]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.markAll; Swal.close(); }))
+            });
+            if (picked) markAllStatus(picked);
+        };
+
+        // Download the attendance sheet as a PNG (same look as the grading page image).
+        const downloadImage = () => {
+            if (!state.students.length) return Swal.fire('เตือน', 'กรุณาเลือกข้อมูลและโหลดตารางก่อนดาวน์โหลดรูปภาพ', 'warning');
+            const thaiFont = '"Prompt", "Noto Sans Thai", Tahoma, Arial, sans-serif';
+            const cols = [{ h: '#', w: 50 }, { h: 'รหัส', w: 90 }, { h: 'ชื่อ - นามสกุล', w: 290 }, { h: 'สถานะ', w: 100 }, { h: 'คะแนนพฤติกรรม', w: 150 }, { h: 'หมายเหตุ', w: 200 }];
+            const margin = 36, rowH = 40, headY = 112, headH = 46;
+            const W = margin * 2 + cols.reduce((a, c) => a + c.w, 0);
+            const H = headY + headH + state.students.length * rowH + 70;
+            const scale = 3, canvas = document.createElement('canvas');
+            canvas.width = W * scale; canvas.height = H * scale;
+            const ctx = canvas.getContext('2d'); ctx.scale(scale, scale);
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+            const text = (v, x, y, maxW, font, color, align = 'left') => {
+                let t = String(v ?? ''); ctx.font = font;
+                const orig = t; while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -1);
+                if (t !== orig) t = t.slice(0, -1) + '…';
+                ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y);
+            };
+            const cell = (x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#cbd5e1'; ctx.strokeRect(x, y, w, h); };
+            const f = state.filter;
+            const subOpt = els.filters.subject.selectedIndex !== -1 ? els.filters.subject.options[els.filters.subject.selectedIndex] : null;
+            const subjectName = subOpt ? subOpt.text : f.subject;
+            const dateText = f.date ? formatThaiDateTime(new Date(f.date), { shortDate: true }) : '-';
+            const roomLabel = (f.level || '') + '/' + (f.room || '');
+            ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 27px ' + thaiFont; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('แบบบันทึกการมาเรียน', margin, 34);
+            text(subjectName + ' | ' + roomLabel + ' | วันที่ ' + dateText, margin, 64, W - margin * 2 - 200, '17px ' + thaiFont, '#475569');
+            const cnt = { 'มา': 0, 'สาย': 0, 'ลา': 0, 'ขาด': 0 };
+            state.students.forEach(s => { if (!isStudentInactive(s) && cnt[s.attStatus] !== undefined) cnt[s.attStatus] += 1; });
+            text('มา ' + cnt['มา'] + '   สาย ' + cnt['สาย'] + '   ลา ' + cnt['ลา'] + '   ขาด ' + cnt['ขาด'], margin, 90, W - margin * 2, 'bold 15px ' + thaiFont, '#334155');
+            const bw = 170, bh = 52, bx = W - margin - bw, by = 10;
+            ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
+            text(roomLabel, bx + bw / 2, by + bh / 2, bw - 10, 'bold 25px ' + thaiFont, '#fff', 'center');
+            let x = margin;
+            cols.forEach(c => { cell(x, headY, c.w, headH, '#eef2ff'); text(c.h, x + c.w / 2, headY + headH / 2, c.w - 8, 'bold 14px ' + thaiFont, '#1e40af', 'center'); x += c.w; });
+            const stColor = { 'มา': ['#dcfce7', '#15803d'], 'สาย': ['#fef9c3', '#a16207'], 'ลา': ['#dbeafe', '#1d4ed8'], 'ขาด': ['#fee2e2', '#b91c1c'] };
+            state.students.forEach((s, i) => {
+                const y = headY + headH + i * rowH; x = margin;
+                const inactive = isStudentInactive(s);
+                const bg = inactive ? '#e2e8f0' : (i % 2 ? '#f8fafc' : '#fff');
+                const name = (s.prefix || '') + getStudentFirstName(s) + ' ' + getStudentLastName(s);
+                const d = dedTotals.key === dedKey() ? dedTotals.map.get(String(s.id)) : null;
+                const beh = d ? [d.plusCount ? '+' + d.plus : '', d.minusCount ? '-' + d.minus : ''].filter(Boolean).join('  ') : '';
+                const st = inactive ? (['พักการเรียน','พักเรียน','suspended'].includes(String(s.status||s.Status||'').trim().toLowerCase()) ? 'พักการเรียน' : 'ลาออก') : (s.attStatus || '-');
+                const sc = stColor[s.attStatus] && !inactive ? stColor[s.attStatus] : [bg, '#64748b'];
+                const vals = [[s.no, 'center', bg, '#334155'], [s.id, 'center', bg, '#64748b'], [name, 'left', bg, inactive ? '#64748b' : '#0f172a'], [st, 'center', sc[0], sc[1]], [beh, 'center', bg, d && d.plus - d.minus < 0 ? '#e11d48' : '#047857'], [s.attNote || '', 'left', bg, '#475569']];
+                vals.forEach((v, k) => {
+                    const c = cols[k]; cell(x, y, c.w, rowH, v[2]);
+                    text(v[0], v[1] === 'center' ? x + c.w / 2 : x + 10, y + rowH / 2, c.w - 16, (k === 3 || k === 4 ? 'bold 16px ' : '15px ') + thaiFont, v[3], v[1]);
+                    x += c.w;
+                });
+            });
+            text('พิมพ์เมื่อ ' + formatThaiDateTime(new Date(), { shortDate: true }) + ' · ' + ((typeof CURRENT_USER !== 'undefined' && CURRENT_USER && CURRENT_USER.name) || ''), margin, H - 30, W - margin * 2, '13px ' + thaiFont, '#94a3b8');
+            const filename = ('เช็คชื่อ_' + f.subject + '_' + roomLabel + '_' + (f.date || '')).replace(/[\/:*?"<>|s]+/g, '_');
+            canvas.toBlob(blob => {
+                if (!blob) return Swal.fire('ผิดพลาด', 'ไม่สามารถสร้างรูปภาพได้', 'error');
+                const url = URL.createObjectURL(blob), link = document.createElement('a');
+                link.href = url; link.download = filename + '.png'; document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'ดาวน์โหลดรูปภาพแล้ว', showConfirmButton: false, timer: 1500 });
+            }, 'image/png');
+        };
+        const printRows = () => state.students.map(s => {
+            const d = dedTotals.key === dedKey() ? dedTotals.map.get(String(s.id)) : null;
+            return {
+                no: s.no, id: s.id, name: (s.prefix || '') + getStudentFirstName(s) + ' ' + getStudentLastName(s),
+                status: isStudentInactive(s) ? 'ลาออก/พัก' : (s.attStatus || '-'),
+                behavior: d ? [d.plusCount ? '+' + d.plus : '', d.minusCount ? '-' + d.minus : ''].filter(Boolean).join(' ') : '',
+                note: s.attNote || ''
+            };
+        });
+
         // [NEW] บันทึกทุกแถวรวมถึง 'มา' อย่างบังคับ (manual sync all)
         const saveAll = () => {
             if (!state.students.length) {
@@ -5160,6 +5267,16 @@
             { code: 'MISBEHAVIOR', text: 'พฤติกรรมไม่เหมาะสม', points: 2 },
             { code: 'OTHER', text: 'อื่นๆ (ระบุเอง)', points: 1 }
         ];
+        // Plus entries share the same table: reason_code starts with PLUS_, points stay positive.
+        const PLUS_REASONS = [
+            { code: 'PLUS_PARTICIPATE', text: 'ตอบคำถาม / มีส่วนร่วมในชั้นเรียน', points: 1 },
+            { code: 'PLUS_HELP', text: 'ช่วยเหลือครูหรือเพื่อน', points: 1 },
+            { code: 'PLUS_EXCELLENT', text: 'ผลงานหรือความประพฤติดีเด่น', points: 2 },
+            { code: 'PLUS_OTHER', text: 'อื่นๆ (ระบุเอง)', points: 1 }
+        ];
+        const isPlusCode = c => String(c || '').indexOf('PLUS_') === 0;
+        const signedPts = r => (isPlusCode(r.reason_code) ? 1 : -1) * Number(r.points || 0);
+        const fmtSigned = n => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n);
         const dedDialogOpts = () => {
             const y = window.pageYOffset || 0;
             return {
@@ -5173,7 +5290,11 @@
         const dedBadge = (id) => {
             const r = dedTotals.key === dedKey() ? dedTotals.map.get(String(id)) : null;
             if (!r) return '';
-            return '<div><button type="button" class="ded-badge" data-ded-student="' + String(id).replace(/"/g, '') + '" title="ดูรายการที่ถูกหัก / ยกเลิกรายการที่ผิด"><i class="fa-solid fa-circle-minus"></i> หักแล้ว ' + r.total + ' คะแนน <span class="ded-badge-sub">(' + r.count + ' ครั้ง)</span></button></div>';
+            const sid = String(id).replace(/"/g, '');
+            let out = '';
+            if (r.plusCount) out += '<button type="button" class="ded-badge ded-plus" data-ded-student="' + sid + '" title="ดูรายการ / ยกเลิกรายการที่ผิด"><i class="fa-solid fa-circle-plus"></i> เพิ่มแล้ว ' + r.plus + ' คะแนน <span class="ded-badge-sub">(' + r.plusCount + ' ครั้ง)</span></button>';
+            if (r.minusCount) out += '<button type="button" class="ded-badge" data-ded-student="' + sid + '" title="ดูรายการ / ยกเลิกรายการที่ผิด"><i class="fa-solid fa-circle-minus"></i> หักแล้ว ' + r.minus + ' คะแนน <span class="ded-badge-sub">(' + r.minusCount + ' ครั้ง)</span></button>';
+            return out ? '<div class="ded-badge-wrap">' + out + '</div>' : '';
         };
         const refreshDeductTotals = async () => {
             const key = dedKey();
@@ -5182,12 +5303,12 @@
             try {
                 const client = window.__SUPABASE_CLIENT__;
                 const termId = await dedTermId();
-                const q = await client.from('behavior_deductions').select('student_id,points')
+                const q = await client.from('behavior_deductions').select('student_id,points,reason_code')
                     .eq('term_id', termId).eq('subject_code', String(state.filter.subject)).eq('status', 'Active')
                     .in('student_id', state.students.map(x => String(x.id)));
                 if (q.error) throw q.error;
                 const map = new Map();
-                (q.data || []).forEach(r => { const m = map.get(String(r.student_id)) || { total: 0, count: 0 }; m.total += Number(r.points || 0); m.count += 1; map.set(String(r.student_id), m); });
+                (q.data || []).forEach(r => { const m = map.get(String(r.student_id)) || { plus: 0, plusCount: 0, minus: 0, minusCount: 0 }; if (isPlusCode(r.reason_code)) { m.plus += Number(r.points || 0); m.plusCount += 1; } else { m.minus += Number(r.points || 0); m.minusCount += 1; } map.set(String(r.student_id), m); });
                 if (key === dedKey()) { dedTotals.map = map; dedTotals.key = key; }
             } catch (e) {
                 console.warn('DEDUCT_TOTALS_FAILED', e);
@@ -5209,37 +5330,40 @@
             window.__DED_TERM_CACHE = { label, id };
             return id;
         };
-        const openDeduct = async (id) => {
+        const openDeduct = async (id, kind) => {
+            const plus = kind === 'plus';
+            const REASONS = plus ? PLUS_REASONS : DEDUCT_REASONS;
+            const otherCode = plus ? 'PLUS_OTHER' : 'OTHER';
             const st = state.students.find(x => String(x.id) === String(id));
             if (!st) return;
             const f = state.filter;
             if (!f.subject || !f.date) { Swal.fire({ icon: 'info', title: 'เลือกวิชาและวันที่ก่อน' }); return; }
             const name = (st.prefix || '') + getStudentFirstName(st) + ' ' + getStudentLastName(st);
-            const opts = DEDUCT_REASONS.map(r => '<option value="' + r.code + '" data-pts="' + r.points + '">' + dedEsc(r.text) + '</option>').join('');
+            const opts = REASONS.map(r => '<option value="' + r.code + '" data-pts="' + r.points + '">' + dedEsc(r.text) + '</option>').join('');
             const res = await Swal.fire({
                 ...dedDialogOpts(),
-                title: 'หักคะแนน',
+                title: plus ? 'เพิ่มคะแนน' : 'หักคะแนน',
                 html: '<div class="text-left text-sm space-y-3"><div class="font-bold">' + dedEsc(name) + '</div><div class="text-xs text-slate-500">วิชา ' + dedEsc(f.subject) + ' · ห้อง ' + dedEsc(f.level) + '/' + dedEsc(f.room) + ' · ' + dedEsc(f.date) + '</div>'
                     + '<label class="block font-bold">เหตุผล</label><select id="ded-reason" class="w-full border rounded-lg p-2">' + opts + '</select>'
                     + '<div id="ded-other-wrap" style="display:none"><input id="ded-other" class="w-full border rounded-lg p-2" placeholder="ระบุเหตุผล"></div>'
-                    + '<label class="block font-bold">คะแนนที่หัก</label><input id="ded-points" type="number" min="0" step="0.5" value="' + DEDUCT_REASONS[0].points + '" class="w-full border rounded-lg p-2">'
+                    + '<label class="block font-bold">' + (plus ? 'คะแนนที่เพิ่ม' : 'คะแนนที่หัก') + '</label><input id="ded-points" type="number" min="0" step="0.5" value="' + REASONS[0].points + '" class="w-full border rounded-lg p-2">'
                     + '<label class="block font-bold">หมายเหตุ (ถ้ามี)</label><input id="ded-note" class="w-full border rounded-lg p-2"></div>',
-                showCancelButton: true, confirmButtonText: 'บันทึกการหัก', cancelButtonText: 'ยกเลิก',
+                showCancelButton: true, confirmButtonText: plus ? 'บันทึกการเพิ่ม' : 'บันทึกการหัก', confirmButtonColor: plus ? '#059669' : '#e11d48', cancelButtonText: 'ยกเลิก',
                 didOpen: () => {
                     const sel = document.getElementById('ded-reason');
                     sel.addEventListener('change', () => {
                         document.getElementById('ded-points').value = sel.selectedOptions[0].dataset.pts;
-                        document.getElementById('ded-other-wrap').style.display = sel.value === 'OTHER' ? 'block' : 'none';
+                        document.getElementById('ded-other-wrap').style.display = sel.value === otherCode ? 'block' : 'none';
                     });
                 },
                 preConfirm: () => {
                     const code = document.getElementById('ded-reason').value;
-                    const preset = DEDUCT_REASONS.find(r => r.code === code);
+                    const preset = REASONS.find(r => r.code === code);
                     const other = document.getElementById('ded-other').value.trim();
                     const points = Number(document.getElementById('ded-points').value);
                     if (!Number.isFinite(points) || points < 0) { Swal.showValidationMessage('คะแนนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'); return false; }
-                    if (code === 'OTHER' && !other) { Swal.showValidationMessage('กรุณาระบุเหตุผล'); return false; }
-                    return { code, text: code === 'OTHER' ? other : preset.text, points, note: document.getElementById('ded-note').value.trim() };
+                    if (code === otherCode && !other) { Swal.showValidationMessage('กรุณาระบุเหตุผล'); return false; }
+                    return { code, text: code === otherCode ? other : preset.text, points, note: document.getElementById('ded-note').value.trim() };
                 }
             });
             if (!res.isConfirmed) return;
@@ -5256,7 +5380,7 @@
                 const ins = await client.from('behavior_deductions').insert(row);
                 if (ins.error) throw ins.error;
                 dedTotals.key = ''; refreshDeductTotals();
-                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกการหักคะแนนแล้ว', text: name + ' -' + row.points, showConfirmButton: false, timer: 2500 });
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: plus ? 'บันทึกการเพิ่มคะแนนแล้ว' : 'บันทึกการหักคะแนนแล้ว', text: name + (plus ? ' +' : ' -') + row.points, showConfirmButton: false, timer: 2500 });
             } catch (e) {
                 console.error('DEDUCT_SAVE_FAILED', e);
                 Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: String((e && e.message) || e) });
@@ -5272,20 +5396,20 @@
                 const ids = single ? [single] : state.students.map(x => String(x.id));
                 const byId = new Map(state.students.map(x => [String(x.id), x]));
                 const draw = async () => {
-                    const q = await client.from('behavior_deductions').select('deduction_id,student_id,deduct_date,reason_text,points,note,recorder')
+                    const q = await client.from('behavior_deductions').select('deduction_id,student_id,deduct_date,reason_code,reason_text,points,note,recorder')
                         .eq('term_id', termId).eq('subject_code', String(f.subject)).eq('status', 'Active').in('student_id', ids).order('deduct_date', { ascending: false });
                     if (q.error) throw q.error;
                     const rows = q.data || [];
                     const total = new Map();
-                    rows.forEach(r => total.set(r.student_id, (total.get(r.student_id) || 0) + Number(r.points || 0)));
-                    const sums = [...total.entries()].sort((a, b) => b[1] - a[1]).map(([sid, p]) => { const s = byId.get(sid); return '<tr><td class="p-1">' + dedEsc(s ? s.no : '') + '</td><td class="p-1">' + dedEsc(s ? (s.prefix || '') + getStudentFirstName(s) + ' ' + getStudentLastName(s) : sid) + '</td><td class="p-1 text-right font-bold text-rose-600">-' + p + '</td></tr>'; }).join('');
-                    const detail = rows.map(r => { const s = byId.get(r.student_id); return '<tr><td class="p-1">' + dedEsc(String(r.deduct_date).slice(0, 10)) + '</td><td class="p-1">' + dedEsc(s ? getStudentFirstName(s) : r.student_id) + '</td><td class="p-1">' + dedEsc(r.reason_text) + (r.note ? ' <span class="text-slate-400">(' + dedEsc(r.note) + ')</span>' : '') + '</td><td class="p-1 text-right">-' + dedEsc(r.points) + '</td><td class="p-1"><button type="button" data-ded-cancel="' + dedEsc(r.deduction_id) + '" class="text-xs text-slate-500 underline">ยกเลิก</button></td></tr>'; }).join('');
-                    return { rows, html: '<div class="text-left text-sm"><div class="font-bold mb-1">รวมรายคน (ห้อง ' + dedEsc(f.level) + '/' + dedEsc(f.room) + ' วิชา ' + dedEsc(f.subject) + ')</div>' + (sums ? '<table class="w-full mb-3">' + sums + '</table>' : '<div class="text-slate-400 mb-3">ยังไม่มีการหักคะแนน</div>')
+                    rows.forEach(r => { const t = total.get(r.student_id) || { plus: 0, minus: 0 }; if (isPlusCode(r.reason_code)) t.plus += Number(r.points || 0); else t.minus += Number(r.points || 0); total.set(r.student_id, t); });
+                    const sums = [...total.entries()].sort((a, b) => { const sa = byId.get(a[0]), sb = byId.get(b[0]); return Number(sa ? sa.no : 999) - Number(sb ? sb.no : 999); }).map(([sid, t]) => { const s = byId.get(sid); const net = t.plus - t.minus; return '<tr class="border-b border-slate-100"><td class="p-1">' + dedEsc(s ? s.no : '') + '</td><td class="p-1">' + dedEsc(s ? (s.prefix || '') + getStudentFirstName(s) + ' ' + getStudentLastName(s) : sid) + '</td><td class="p-1 text-right text-emerald-600">' + (t.plus ? '+' + t.plus : '') + '</td><td class="p-1 text-right text-rose-600">' + (t.minus ? '-' + t.minus : '') + '</td><td class="p-1 text-right font-bold ' + (net >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + fmtSigned(net) + '</td></tr>'; }).join('');
+                    const detail = rows.map(r => { const s = byId.get(r.student_id); return '<tr><td class="p-1">' + dedEsc(String(r.deduct_date).slice(0, 10)) + '</td><td class="p-1">' + dedEsc(s ? getStudentFirstName(s) : r.student_id) + '</td><td class="p-1">' + dedEsc(r.reason_text) + (r.note ? ' <span class="text-slate-400">(' + dedEsc(r.note) + ')</span>' : '') + '</td><td class="p-1 text-right font-bold ' + (isPlusCode(r.reason_code) ? 'text-emerald-600' : 'text-rose-600') + '">' + dedEsc(fmtSigned(signedPts(r))) + '</td><td class="p-1"><button type="button" data-ded-cancel="' + dedEsc(r.deduction_id) + '" class="text-xs text-slate-500 underline">ยกเลิก</button></td></tr>'; }).join('');
+                    return { rows, html: '<div class="text-left text-sm"><div class="font-bold mb-1">รวมรายคน (ห้อง ' + dedEsc(f.level) + '/' + dedEsc(f.room) + ' วิชา ' + dedEsc(f.subject) + ')</div>' + (sums ? '<table class="w-full mb-3"><tr class="text-xs text-slate-500"><th class="p-1 text-left">#</th><th class="p-1 text-left">ชื่อ</th><th class="p-1 text-right">เพิ่ม</th><th class="p-1 text-right">หัก</th><th class="p-1 text-right">สุทธิ</th></tr>' + sums + '</table>' : '<div class="text-slate-400 mb-3">ยังไม่มีรายการเพิ่ม/หักคะแนน</div>')
                         + '<div class="font-bold mb-1">รายการ</div>' + (detail ? '<table class="w-full text-xs">' + detail + '</table>' : '<div class="text-slate-400">-</div>') + '</div>' };
                 };
                 const open = async () => {
                     const d = await draw();
-                    await Swal.fire({ ...dedDialogOpts(), title: single ? 'คะแนนที่ถูกหัก' : 'สรุปคะแนนพฤติกรรมที่ถูกหัก', html: d.html, width: 640, confirmButtonText: 'ปิด',
+                    await Swal.fire({ ...dedDialogOpts(), title: single ? 'คะแนนพฤติกรรม' : 'สรุปคะแนนพฤติกรรม (เพิ่ม/หัก)', html: d.html, width: 640, confirmButtonText: 'ปิด',
                         didOpen: () => {
                             document.querySelectorAll('[data-ded-cancel]').forEach(b => b.addEventListener('click', async () => {
                                 const ok = await Swal.fire({ ...dedDialogOpts(), title: 'ยกเลิกรายการนี้?', text: 'รายการจะไม่ถูกนับคะแนน (เก็บประวัติไว้)', icon: 'question', showCancelButton: true, confirmButtonText: 'ยกเลิกรายการ', cancelButtonText: 'ไม่' });
@@ -5303,7 +5427,7 @@
             }
         };
 
-        return { load, render, updateStatus, updateNote, clearToday, markAllPresent, saveAll, state, openDeduct, showDeductSummary };
+        return { load, render, updateStatus, updateNote, clearToday, markAllPresent, saveAll, state, openDeduct, showDeductSummary, chooseMarkAll, markAllStatus, downloadImage, printRows };
     })();
     // Dynamic inline handlers in the legacy UI resolve managers from window.
     // Keep the local const for internal code, but expose the same instance so
@@ -5389,9 +5513,11 @@
             const dateVal = document.getElementById('att-date').value; const thaiDate = dateVal ? formatThaiDateTime(new Date(dateVal), { shortDate: true }) : '-';
             let levelStr = getEl('att-level').value; levelStr = levelStr.replace(/^(ม\.|M\.|m\.|Grade\s?)/, ''); 
             if(document.getElementById('print-doc-subtitle')) document.getElementById('print-doc-subtitle').innerText = `วิชา: ${subName} | ระดับชั้น: ม.${levelStr}/${getEl('att-room').value} | ประจำวันที่: ${thaiDate}`;
-            let tableHTML = `<table><thead><tr><th style="width: 50px">#</th><th style="width: 100px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width: 100px">สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>`;
+            let tableHTML = `<table><thead><tr><th style="width: 50px">#</th><th style="width: 100px">รหัส</th><th>ชื่อ - นามสกุล</th><th style="width: 80px">สถานะ</th><th style="width: 90px">คะแนนพฤติกรรม</th><th>หมายเหตุ</th></tr></thead><tbody>`;
             const rows = document.querySelectorAll('#att-table-body tr');
-            rows.forEach(tr => { const cols = tr.querySelectorAll('td'); if(cols.length > 0) { const checked = tr.querySelector('input[type="radio"]:checked'); const noteEl = tr.querySelector('.att-note'); const status = checked ? checked.value : '-'; tableHTML += `<tr><td style="text-align: center;">${cols[0].innerText}</td><td style="text-align: center;">${cols[1].innerText}</td><td>${cols[2].innerText}</td><td style="text-align: center;">${status}</td><td>${noteEl ? noteEl.value : ''}</td></tr>`; } });
+            const escP = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const stColorP = { 'มา': '#15803d', 'สาย': '#a16207', 'ลา': '#1d4ed8', 'ขาด': '#b91c1c' };
+            (ATTENDANCE_MANAGER.printRows ? ATTENDANCE_MANAGER.printRows() : []).forEach(r => { tableHTML += `<tr><td style="text-align: center;">${escP(r.no)}</td><td style="text-align: center;">${escP(r.id)}</td><td>${escP(r.name)}</td><td style="text-align: center; font-weight: bold; color: ${stColorP[r.status] || '#475569'};">${escP(r.status)}</td><td style="text-align: center;">${escP(r.behavior)}</td><td>${escP(r.note)}</td></tr>`; });
             tableHTML += `</tbody></table>`;
 
             // Reset print orientation to portrait for attendance reports
