@@ -4816,7 +4816,7 @@
                 // Manual DOM update for the info cell to avoid full re-render
                 const infoEl = getEl(`att-info-${id}`);
                 if(infoEl) {
-                    infoEl.innerHTML = `<div class="flex items-center gap-1.5 text-[10px] font-bold text-blue-500 animate-pulse"><i class="fa-solid fa-arrows-rotate fa-spin"></i> Saving...</div>`;
+                    infoEl.innerHTML = `<div class="att-info font-bold text-blue-500 animate-pulse"><i class="fa-solid fa-arrows-rotate fa-spin"></i> กำลังบันทึก</div>`;
                 }
                 const rowEl = infoEl ? infoEl.closest('tr') : null;
                 if(rowEl) rowEl.classList.add('bg-blue-50/30');
@@ -5217,13 +5217,8 @@
                                 s.attRecorder = recorderName;
                                 s.attTime = nowTs.toISOString();
                                 s.isChecked = true;
-                                var infoEl = getEl('att-info-' + s.id);
-                                if (infoEl) {
-                                    infoEl.innerHTML = '<div class="flex flex-col text-xs"><div class="font-bold text-slate-700">บันทึก: <span class="font-normal text-slate-600">' + recorderName + '</span></div><div class="text-[10px] text-green-500 mt-1 leading-tight"><i class="fa-solid fa-circle-check"></i> ' + timeStr + '</div></div>';
-                                    var rowEl = infoEl.closest('tr');
-                                    if (rowEl) rowEl.classList.remove('bg-blue-50/30', 'bg-orange-50/30');
-                                }
                             });
+                            render(); // one fixed-line layout, same as normal rows
                             var attCacheKey = getScopedCacheKey('ATTENDANCE', [state.filter.date, state.filter.subject, state.filter.level, state.filter.room]);
                             LocalStore.set(attCacheKey, state.students);
                         } else {
@@ -5476,7 +5471,7 @@
                 if (!rec) return;
                 var infoEl = getEl('att-info-' + rec.id);
                 if (infoEl) {
-                    infoEl.innerHTML = '<div class="text-[10px] font-bold text-red-500"><i class="fa-solid fa-xmark"></i> บันทึกไม่สำเร็จ</div>';
+                    infoEl.innerHTML = '<div class="att-info font-bold text-red-500"><i class="fa-solid fa-xmark"></i> บันทึกไม่สำเร็จ</div>';
                     var rowEl = infoEl.closest('tr');
                     if (rowEl) { rowEl.classList.remove('bg-blue-50/30'); rowEl.classList.add('bg-red-50/30'); }
                 }
